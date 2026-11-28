@@ -18,8 +18,8 @@ jobs:
 
       - name: Extract 1.3.rar
         run: |
-          brew install unrar
-          unrar x -o+ 1.3.rar
+          brew install unar
+          unar -f 1.3.rar
           ls -la
 
       - name: Install Fastlane
