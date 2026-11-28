@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    name: Build IPA
+    name: Build Unsigned IPA
     runs-on: macos-latest
 
     steps:
@@ -20,24 +20,32 @@ jobs:
         run: |
           brew install unar
           unar -f 1.3.rar
-          ls -la
 
-      - name: Install Fastlane
-        run: brew install fastlane
+      - name: Build Xcode Archive (Unsigned)
+        run: |
+          PROJECT_PATH=$(find . -maxdepth 3 -name "Unity-iPhone.xcodeproj" | head -n 1)
+          echo "Found project: $PROJECT_PATH"
+          
+          xcodebuild clean archive \
+            -project "$PROJECT_PATH" \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath ./build/Unity-iPhone.xcarchive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
 
-      - name: Build IPA
-        uses: akiojin/xcode-build-github-action@v1
-        id: xcode-build
-        with:
-          project: 'Unity-iPhone.xcodeproj'
-          export-method: 'development'
-          output-directory: './build'
-          team-id: ${{ secrets.APPLE_TEAM_ID }}
-          scheme: 'Unity-iPhone'
+      - name: Package .app into .ipa
+        run: |
+          mkdir -p ./build/Payload
+          cp -r ./build/Unity-iPhone.xcarchive/Products/Applications/*.app ./build/Payload/
+          cd ./build
+          zip -r -y Unity-iPhone.ipa Payload
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ios-ipa
-          path: ./build/*.ipa
+          path: ./build/Unity-iPhone.ipa
           if-no-files-found: error
