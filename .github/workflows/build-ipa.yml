@@ -1,0 +1,39 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch: # Позволяет запускать сборку вручную
+
+jobs:
+  build:
+    name: Build IPA
+    runs-on: macos-latest # Для сборки iOS обязательно нужен macOS-раннер
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Fastlane
+        run: brew install fastlane
+
+      - name: Build IPA
+        uses: akiojin/xcode-build-github-action@v1
+        id: xcode-build
+        with:
+          # Путь к вашему .xcodeproj файлу (как на скриншоте)
+          project: 'Unity-iPhone.xcodeproj'
+          # Метод экспорта: development, ad-hoc, app-store или enterprise
+          export-method: 'development'
+          # Директория для сохранения готового IPA
+          output-directory: './build'
+          # Ваш Team ID из Apple Developer Portal (обязательно)
+          team-id: ${{ secrets.APPLE_TEAM_ID }}
+          # Схема проекта (по умолчанию для Unity — Unity-iPhone)
+          scheme: 'Unity-iPhone'
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: ./build/*.ipa
